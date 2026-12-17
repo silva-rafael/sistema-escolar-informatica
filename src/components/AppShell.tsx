@@ -8,12 +8,19 @@ import {
   LogOut,
   Menu,
   MessageCircle,
+  Settings,
   Sparkles,
   Users,
   Video,
   X,
 } from 'lucide-react';
-import { AdminTab, StudentTab, UserProfile } from '../types/school';
+import {
+  AdminTab,
+  DEFAULT_LOGO_URL,
+  SchoolSettings,
+  StudentTab,
+  UserProfile,
+} from '../types/school';
 
 interface NavItem<T extends string> {
   id: T;
@@ -30,6 +37,7 @@ const ADMIN_NAV: NavItem<AdminTab>[] = [
   { id: 'materials', label: 'Materiais (Drive)', icon: FolderOpen },
   { id: 'live', label: 'Aulas Ao Vivo (Meet)', icon: Video },
   { id: 'whatsapp', label: 'WhatsApp Web', icon: MessageCircle },
+  { id: 'settings', label: 'Dados da Escola', icon: Settings },
 ];
 
 const STUDENT_NAV: NavItem<StudentTab>[] = [
@@ -42,6 +50,7 @@ const STUDENT_NAV: NavItem<StudentTab>[] = [
 
 interface AppShellProps {
   userProfile: UserProfile;
+  schoolSettings: SchoolSettings;
   effectiveMode: 'admin' | 'student';
   onTogglePreviewMode?: (mode: 'admin' | 'student') => void;
   activeAdminTab: AdminTab;
@@ -55,6 +64,7 @@ interface AppShellProps {
 
 export function AppShell({
   userProfile,
+  schoolSettings,
   effectiveMode,
   onTogglePreviewMode,
   activeAdminTab,
@@ -68,6 +78,9 @@ export function AppShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [crestError, setCrestError] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
+
+  const brandName = schoolSettings.nomeEscola || 'Asher Teck';
+  const brandLogo = schoolSettings.logoUrl || DEFAULT_LOGO_URL;
 
   const isAdminAccount = userProfile.role === 'admin';
   const currentTabTitle =
@@ -141,19 +154,19 @@ export function AppShell({
         <div className="h-16 px-5 flex items-center gap-3 border-b border-[#E2E8F0] shrink-0">
           {!crestError ? (
             <img
-              src="/src/assets/images/academy_emblem_mark_1797514815289.jpg"
-              alt="Instituto Lumen"
+              src={brandLogo}
+              alt={brandName}
               referrerPolicy="no-referrer"
               onError={() => setCrestError(true)}
-              className="w-8 h-8 rounded-md object-cover border border-[#E2E8F0]"
+              className="w-8 h-8 rounded-md object-cover border border-[#E2E8F0] shrink-0"
             />
           ) : (
-            <div className="w-8 h-8 rounded-md bg-[#0A1D37] text-white flex items-center justify-center font-serif font-semibold">
-              L
+            <div className="w-8 h-8 rounded-md bg-[#0A1D37] text-[#9B7E32] flex items-center justify-center font-serif font-semibold shrink-0">
+              {brandName.slice(0, 1).toUpperCase()}
             </div>
           )}
-          <span className="font-serif text-lg font-semibold text-[#0A1D37] whitespace-nowrap">
-            Instituto Lumen
+          <span className="font-serif text-lg font-semibold text-[#0A1D37] truncate">
+            {brandName}
           </span>
         </div>
 
@@ -232,8 +245,8 @@ export function AppShell({
           />
           <aside className="relative w-72 max-w-[82vw] bg-white h-full flex flex-col border-r border-[#E2E8F0] z-10">
             <div className="h-16 px-5 flex items-center justify-between border-b border-[#E2E8F0]">
-              <span className="font-serif text-lg font-semibold text-[#0A1D37]">
-                Instituto Lumen
+              <span className="font-serif text-lg font-semibold text-[#0A1D37] truncate">
+                {brandName}
               </span>
               <button
                 type="button"

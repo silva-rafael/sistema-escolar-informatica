@@ -14,7 +14,7 @@ export function LoginView() {
         {!heroImgError ? (
           <img
             src="/src/assets/images/login_academy_studio_1797514815910.jpg"
-            alt="Sala de estudos moderna do Instituto Lumen com alunos utilizando notebooks"
+            alt="Sala de estudos moderna da Asher Teck com alunos utilizando notebooks"
             referrerPolicy="no-referrer"
             onError={() => setHeroImgError(true)}
             className="absolute inset-0 w-full h-full object-cover opacity-35"
@@ -28,19 +28,19 @@ export function LoginView() {
         <div className="relative z-10 flex items-center gap-3">
           {!crestImgError ? (
             <img
-              src="/src/assets/images/academy_emblem_mark_1797514815289.jpg"
-              alt="Brasão Instituto Lumen"
+              src="/assets/aistudio/logo-asher_44ec2d4c.jpeg"
+              alt="Logomarca Asher Teck"
               referrerPolicy="no-referrer"
               onError={() => setCrestImgError(true)}
-              className="w-10 h-10 rounded-lg object-cover bg-white p-0.5 border border-white/20"
+              className="w-10 h-10 rounded-lg object-cover border border-white/20"
             />
           ) : (
             <div className="w-10 h-10 rounded-lg bg-white text-[#0A1D37] flex items-center justify-center font-serif font-bold text-lg">
-              L
+              A
             </div>
           )}
           <span className="font-serif text-xl font-semibold tracking-tight text-white">
-            Instituto Lumen
+            Asher Teck
           </span>
         </div>
 

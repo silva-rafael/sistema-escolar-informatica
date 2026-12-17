@@ -179,6 +179,23 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidSchoolSettings(data) {
+      return data.keys().hasAll(['nomeEscola', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['nomeEscola', 'subtitulo', 'telefone', 'email', 'endereco', 'cnpj', 'horarioAtendimento', 'siteUrl', 'logoUrl', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.nomeEscola is string && data.nomeEscola.size() >= 2 && data.nomeEscola.size() <= 120
+        && isOptionalStr(data, 'subtitulo', 180)
+        && isOptionalStr(data, 'telefone', 30)
+        && isOptionalStr(data, 'email', 160)
+        && isOptionalStr(data, 'endereco', 240)
+        && isOptionalStr(data, 'cnpj', 30)
+        && isOptionalStr(data, 'horarioAtendimento', 120)
+        && isOptionalStr(data, 'siteUrl', 240)
+        && isOptionalStr(data, 'logoUrl', 500)
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // --- COLLECTIONS (Evaluation Order: Auth -> Static Validation -> Relational DB Checks) ---
 
     match /users/{userId} {
@@ -398,6 +415,25 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(['titulo', 'categoria', 'mensagem', 'updatedAt'])
         && isAdmin();
       allow delete: if isVerifiedUser() && isValidId(templateId) && isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if isVerifiedUser() && isValidId(settingId) && (resource == null || resource.data.isPublic == true || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.isPublic == true || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(settingId)
+        && isValidSchoolSettings(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedUser()
+        && isValidId(settingId)
+        && isValidSchoolSettings(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['nomeEscola', 'subtitulo', 'telefone', 'email', 'endereco', 'cnpj', 'horarioAtendimento', 'siteUrl', 'logoUrl', 'isPublic', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(settingId) && isAdmin();
     }
   }
 }

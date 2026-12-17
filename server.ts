@@ -25,19 +25,22 @@ interface AiChatRequestBody {
   history?: ChatHistoryItem[];
   role?: 'admin' | 'student';
   userName?: string;
+  schoolName?: string;
   contextSummary?: string;
 }
 
 function buildSystemInstruction(
   role: 'admin' | 'student',
   userName: string,
+  schoolName: string,
   contextSummary: string
 ): string {
   const safeContext = contextSummary.slice(0, 4000);
+  const safeSchool = schoolName.slice(0, 100) || 'Asher Teck';
 
   if (role === 'admin') {
     return [
-      'Você é o Assistente de Gestão Pedagógica e Administrativa do Instituto Lumen (Escola de Informática).',
+      `Você é o Assistente de Gestão Pedagógica e Administrativa da ${safeSchool} (Escola de Informática).`,
       `Você está auxiliando o administrador/professor ${userName}.`,
       'Suas especialidades:',
       '1. Redigir comunicados claros, cordiais e prontos para envio no WhatsApp Web (suportando variáveis como {nome}, {curso}, {link_meet}, {valor}, {vencimento} quando solicitado).',
@@ -51,7 +54,7 @@ function buildSystemInstruction(
   }
 
   return [
-    'Você é a Secretaria 24h e Monitor de Informática do Instituto Lumen.',
+    `Você é a Secretaria 24h e Monitor de Informática da ${safeSchool}.`,
     `Você está atendendo o(a) aluno(a) ${userName}.`,
     'Suas responsabilidades:',
     '1. Esclarecer dúvidas sobre horários de aula, acesso aos links do Google Meet, materiais no Google Drive e organização dos estudos com base estritamente no contexto fornecido.',
@@ -69,7 +72,7 @@ async function createServer() {
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req: Request, res: Response) => {
-    res.json({ status: 'ok', service: 'instituto-lumen' });
+    res.json({ status: 'ok', service: 'asher-teck' });
   });
 
   app.post('/api/ai/chat', async (req: Request, res: Response) => {
@@ -98,6 +101,10 @@ async function createServer() {
           : role === 'admin'
             ? 'Professor(a)'
             : 'Aluno(a)';
+      const schoolName =
+        typeof body.schoolName === 'string' && body.schoolName.trim()
+          ? body.schoolName.trim().slice(0, 100)
+          : 'Asher Teck';
       const contextSummary = typeof body.contextSummary === 'string' ? body.contextSummary : '';
 
       const rawHistory = Array.isArray(body.history) ? body.history.slice(-8) : [];
@@ -121,7 +128,12 @@ async function createServer() {
       const interaction = await ai.interactions.create({
         model: 'gemini-4-hydrogen',
         input: inputPrompt,
-        system_instruction: buildSystemInstruction(role, userName, contextSummary),
+        system_instruction: buildSystemInstruction(
+          role,
+          userName,
+          schoolName,
+          contextSummary
+        ),
         generation_config: {
           thinking_level: 'low',
         },
@@ -162,7 +174,7 @@ async function createServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Instituto Lumen server listening on http://0.0.0.0:${PORT}`);
+    console.log(`Asher Teck server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

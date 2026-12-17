@@ -81,7 +81,24 @@ export function AiAssistantWidget({
       .map((m) => `- [${m.tipo}] ${m.titulo} (${m.modulo}) -> ${m.driveUrl}`)
       .join('\n');
 
+    const schoolContact = [
+      `Escola: ${schoolData.schoolSettings.nomeEscola}`,
+      schoolData.schoolSettings.telefone
+        ? `Telefone/WhatsApp: ${schoolData.schoolSettings.telefone}`
+        : '',
+      schoolData.schoolSettings.email ? `E-mail: ${schoolData.schoolSettings.email}` : '',
+      schoolData.schoolSettings.horarioAtendimento
+        ? `Horário de atendimento: ${schoolData.schoolSettings.horarioAtendimento}`
+        : '',
+      schoolData.schoolSettings.endereco
+        ? `Endereço: ${schoolData.schoolSettings.endereco}`
+        : '',
+    ]
+      .filter(Boolean)
+      .join(' | ');
+
     return [
+      `Informações da escola: ${schoolContact}`,
       `Matrículas do aluno:\n${myCoursesText || 'Nenhuma matrícula vinculada ainda.'}`,
       `Materiais disponíveis no Drive:\n${materialsText || 'Nenhum material publicado ainda.'}`,
     ].join('\n\n');
@@ -119,6 +136,7 @@ export function AiAssistantWidget({
           })),
           role: effectiveMode,
           userName: userProfile.nome,
+          schoolName: schoolData.schoolSettings.nomeEscola,
           contextSummary,
         }),
       });
@@ -155,7 +173,7 @@ export function AiAssistantWidget({
   return (
     <div
       role="dialog"
-      aria-label="Atendimento Inteligente Instituto Lumen"
+      aria-label={`Atendimento Inteligente ${schoolData.schoolSettings.nomeEscola}`}
       className="fixed inset-0 z-50 flex justify-end bg-[#0A1D37]/30 backdrop-blur-[1px]"
     >
       <div className="w-full max-w-lg bg-white h-full border-l border-[#E2E8F0] flex flex-col">
@@ -217,7 +235,7 @@ export function AiAssistantWidget({
                 <p className="text-sm text-[#475569] leading-relaxed">
                   {effectiveMode === 'admin'
                     ? `Olá, ${userProfile.nome}. Posso ajudar a redigir mensagens para o WhatsApp, estruturar planos de aula, elaborar exercícios ou resumir dados das turmas.`
-                    : `Olá, ${userProfile.nome}! Sou a monitoria 24h do Instituto Lumen. Pergunte sobre horários, links do Meet, materiais no Drive ou tire dúvidas de Word, Excel, Windows e Lógica.`}
+                    : `Olá, ${userProfile.nome}! Sou a monitoria 24h da ${schoolData.schoolSettings.nomeEscola}. Pergunte sobre horários, links do Meet, materiais no Drive ou tire dúvidas de Word, Excel, Windows e Lógica.`}
                 </p>
               </div>
 

@@ -17,7 +17,7 @@ export async function seedInitialSchoolData(): Promise<void> {
       descricao:
         'Domínio prático de sistema operacional, organização de arquivos na nuvem, Word corporativo e produtividade digital.',
       cargaHoraria: 40,
-      driveFolderUrl: 'https://drive.google.com/drive/folders/1LumenInfoBasicaDemo',
+      driveFolderUrl: 'https://drive.google.com/drive/folders/1AsherTeckInfoBasicaDemo',
       ativo: true,
     },
     {
@@ -26,7 +26,7 @@ export async function seedInitialSchoolData(): Promise<void> {
       descricao:
         'PROCV, PROCX, tabelas dinâmicas, fórmulas financeiras, automação de relatórios e painéis executivos.',
       cargaHoraria: 36,
-      driveFolderUrl: 'https://drive.google.com/drive/folders/1LumenExcelProDemo',
+      driveFolderUrl: 'https://drive.google.com/drive/folders/1AsherTeckExcelProDemo',
       ativo: true,
     },
     {
@@ -35,7 +35,7 @@ export async function seedInitialSchoolData(): Promise<void> {
       descricao:
         'Fundamentos de algoritmos, estruturas de dados, automação de tarefas e desenvolvimento de projetos reais.',
       cargaHoraria: 60,
-      driveFolderUrl: 'https://drive.google.com/drive/folders/1LumenPythonDemo',
+      driveFolderUrl: 'https://drive.google.com/drive/folders/1AsherTeckPythonDemo',
       ativo: true,
     },
   ];
@@ -310,10 +310,10 @@ export async function seedInitialSchoolData(): Promise<void> {
     },
     {
       id: 'tpl_boas_vindas',
-      titulo: 'Boas-Vindas ao Instituto Lumen',
+      titulo: 'Boas-Vindas à Asher Teck',
       categoria: 'boas_vindas',
       mensagem:
-        'Seja muito bem-vindo(a), {nome}! Sua matrícula em {curso} ({turma}) está confirmada. Acesse o Portal do Aluno com seu e-mail Google para conferir materiais e o link da aula: {link_meet}',
+        'Seja muito bem-vindo(a), {nome}! Sua matrícula em {curso} ({turma}) na Asher Teck está confirmada. Acesse o Portal do Aluno com seu e-mail Google para conferir materiais e o link da aula: {link_meet}',
     },
   ];
 

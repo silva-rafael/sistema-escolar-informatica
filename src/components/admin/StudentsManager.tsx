@@ -200,7 +200,7 @@ export function StudentsManager({ schoolData }: StudentsManagerProps) {
     const baseTemplate =
       customTemplate ||
       schoolData.whatsappTemplates[0]?.mensagem ||
-      'Olá, {nome}! Tudo bem? Aqui é a coordenação do Instituto Lumen sobre o curso {curso}.';
+      `Olá, {nome}! Tudo bem? Aqui é a coordenação da ${schoolData.schoolSettings.nomeEscola} sobre o curso {curso}.`;
 
     const message = interpolateTemplate(baseTemplate, {
       nome: student.nome,

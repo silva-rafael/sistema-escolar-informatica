@@ -90,7 +90,7 @@ export function StudentPortal({
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E2E8F0]">
         <div>
           <p className="text-xs font-semibold text-[#9B7E32] mb-1.5">
-            Portal do Aluno · Instituto Lumen
+            Portal do Aluno · {schoolData.schoolSettings.nomeEscola}
           </p>
           <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0A1D37]">
             Olá, {userProfile.nome.split(' ')[0]}
@@ -248,6 +248,30 @@ export function StudentPortal({
           </div>
         )}
       </section>
+
+      {/* School Contact Summary */}
+      {schoolData.schoolSettings.telefone ||
+      schoolData.schoolSettings.email ||
+      schoolData.schoolSettings.endereco ||
+      schoolData.schoolSettings.horarioAtendimento ? (
+        <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold text-[#9B7E32]">
+              Secretaria · {schoolData.schoolSettings.nomeEscola}
+            </p>
+            <p className="text-xs text-[#475569] mt-1">
+              {[
+                schoolData.schoolSettings.horarioAtendimento,
+                schoolData.schoolSettings.telefone,
+                schoolData.schoolSettings.email,
+                schoolData.schoolSettings.endereco,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 
@@ -265,7 +289,7 @@ export function StudentPortal({
       {visibleCourses.length === 0 ? (
         <div className="bg-white border border-[#E2E8F0] rounded-xl p-12 text-center text-sm text-[#475569]">
           Você ainda não possui matrícula ativa vinculada a este e-mail ({userProfile.email}).
-          Entre em contato com a secretaria do Instituto Lumen.
+          Entre em contato com a secretaria da {schoolData.schoolSettings.nomeEscola}.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

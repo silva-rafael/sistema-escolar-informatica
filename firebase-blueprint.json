@@ -394,6 +394,62 @@
         }
       },
       "required": ["titulo", "categoria", "mensagem", "createdAt", "updatedAt"]
+    },
+    "SchoolSettings": {
+      "title": "SchoolSettings",
+      "description": "Editable school institutional profile including name, phone, email, address, and logo.",
+      "type": "object",
+      "properties": {
+        "nomeEscola": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "subtitulo": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "telefone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "endereco": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "cnpj": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "horarioAtendimento": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "siteUrl": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["nomeEscola", "isPublic", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -432,6 +488,10 @@
     "/whatsappTemplates/{templateId}": {
       "schema": { "$ref": "#/entities/WhatsAppTemplate" },
       "description": "WhatsApp Web communication templates."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SchoolSettings" },
+      "description": "School profile and institutional settings."
     }
   }
 }

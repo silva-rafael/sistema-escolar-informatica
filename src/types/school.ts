@@ -121,6 +121,38 @@ export interface WhatsAppTemplate {
   updatedAt?: Timestamp;
 }
 
+export interface SchoolSettings {
+  id: string;
+  nomeEscola: string;
+  subtitulo?: string;
+  telefone?: string;
+  email?: string;
+  endereco?: string;
+  cnpj?: string;
+  horarioAtendimento?: string;
+  siteUrl?: string;
+  logoUrl?: string;
+  isPublic: boolean;
+  createdAt?: Timestamp;
+  updatedAt?: Timestamp;
+}
+
+export const DEFAULT_LOGO_URL = '/assets/aistudio/logo-asher_44ec2d4c.jpeg';
+
+export const DEFAULT_SCHOOL_SETTINGS: SchoolSettings = {
+  id: 'school_info',
+  nomeEscola: 'Asher Teck',
+  subtitulo: 'Escola de Informática · Gestão Acadêmica & LMS',
+  telefone: '',
+  email: '',
+  endereco: '',
+  cnpj: '',
+  horarioAtendimento: 'Segunda a Sexta · 08h às 20h',
+  siteUrl: '',
+  logoUrl: DEFAULT_LOGO_URL,
+  isPublic: true,
+};
+
 export type AdminTab =
   | 'dashboard'
   | 'students'
@@ -129,6 +161,7 @@ export type AdminTab =
   | 'attendance'
   | 'materials'
   | 'live'
-  | 'whatsapp';
+  | 'whatsapp'
+  | 'settings';
 
 export type StudentTab = 'home' | 'courses' | 'materials' | 'live' | 'financial';

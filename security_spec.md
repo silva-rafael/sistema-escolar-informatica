@@ -1,4 +1,4 @@
-# Especificação de Segurança Firestore — Instituto Lumen
+# Especificação de Segurança Firestore — Asher Teck
 
 ## 1. Invariantes de Dados
 1. **Identidade e Privilégios (RBAC)**: Um usuário comum jamais pode auto-atribuir `role: "admin"` ao criar ou atualizar `/users/{userId}`. Somente o e-mail de administrador inicial (`rafaelribeirodasilva7@gmail.com`) com `email_verified == true` ou um administrador já existente pode conceder ou manter papel administrativo.

@@ -10,10 +10,12 @@ import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
   AttendanceRecord,
   Course,
+  DEFAULT_SCHOOL_SETTINGS,
   Enrollment,
   Material,
   Payment,
   SchoolClass,
+  SchoolSettings,
   Student,
   UserProfile,
   WhatsAppTemplate,
@@ -28,6 +30,8 @@ export interface SchoolDataState {
   payments: Payment[];
   attendance: AttendanceRecord[];
   whatsappTemplates: WhatsAppTemplate[];
+  schoolSettings: SchoolSettings;
+  hasSavedSchoolSettings: boolean;
   loading: boolean;
 }
 
@@ -43,6 +47,10 @@ export function useSchoolData(
   const [payments, setPayments] = useState<Payment[]>([]);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [whatsappTemplates, setWhatsappTemplates] = useState<WhatsAppTemplate[]>([]);
+  const [schoolSettings, setSchoolSettings] = useState<SchoolSettings>(
+    DEFAULT_SCHOOL_SETTINGS
+  );
+  const [hasSavedSchoolSettings, setHasSavedSchoolSettings] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const uid = userProfile?.uid ?? null;
@@ -59,7 +67,7 @@ export function useSchoolData(
     const isAdmin = role === 'admin';
     const unsubscribes: Array<() => void> = [];
     let settledCount = 0;
-    const expectedStreams = isAdmin ? 8 : 7;
+    const expectedStreams = isAdmin ? 9 : 8;
 
     const markSettled = () => {
       settledCount += 1;
@@ -223,6 +231,34 @@ export function useSchoolData(
       setWhatsappTemplates([]);
     }
 
+    // 9. School Settings (public institutional info readable by verified users)
+    const settingsQuery = query(
+      collection(db, 'settings'),
+      where('isPublic', '==', true),
+      limit(1)
+    );
+    unsubscribes.push(
+      onSnapshot(
+        settingsQuery,
+        (snap) => {
+          if (!snap.empty) {
+            const first = snap.docs[0];
+            setSchoolSettings({
+              ...DEFAULT_SCHOOL_SETTINGS,
+              ...(first.data() as Omit<SchoolSettings, 'id'>),
+              id: first.id,
+            });
+            setHasSavedSchoolSettings(true);
+          } else {
+            setSchoolSettings(DEFAULT_SCHOOL_SETTINGS);
+            setHasSavedSchoolSettings(false);
+          }
+          markSettled();
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'settings')
+      )
+    );
+
     return () => {
       for (const unsub of unsubscribes) {
         unsub();
@@ -239,6 +275,8 @@ export function useSchoolData(
     payments,
     attendance,
     whatsappTemplates,
+    schoolSettings,
+    hasSavedSchoolSettings,
     loading,
   };
 }
