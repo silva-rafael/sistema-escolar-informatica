@@ -141,9 +141,26 @@ export function AiAssistantWidget({
         }),
       });
 
-      const payload = (await response.json()) as { reply?: string; error?: string };
+      const rawText = await response.text();
+      let payload: { reply?: string; error?: string } = {};
+      if (rawText) {
+        try {
+          payload = JSON.parse(rawText) as { reply?: string; error?: string };
+        } catch {
+          payload = {};
+        }
+      }
+
       if (!response.ok || !payload.reply) {
-        throw new Error(payload.error || 'Falha ao obter resposta do assistente.');
+        if (payload.error) {
+          throw new Error(payload.error);
+        }
+        if (response.status === 404 || response.status === 405 || !rawText.trim()) {
+          throw new Error(
+            'O endpoint da IA (/api/ai/chat) não está ativo nesta hospedagem. No Cloudflare Pages, conecte o repositório completo (com a pasta functions) e defina a variável GEMINI_API_KEY.'
+          );
+        }
+        throw new Error(`Falha ao obter resposta do assistente (HTTP ${response.status}).`);
       }
 
       setMessages((prev) => [
