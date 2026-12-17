@@ -1,0 +1,437 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account profile with RBAC role.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nome": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "student"]
+        },
+        "whatsapp": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "nome", "email", "role", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Managed student roster record created by administration.",
+      "type": "object",
+      "properties": {
+        "nome": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "whatsapp": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 30
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ativo", "inativo", "trancado"]
+        },
+        "observacoes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["nome", "email", "whatsapp", "status", "createdAt", "updatedAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Informatics course offering with Google Drive root folder link.",
+      "type": "object",
+      "properties": {
+        "titulo": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "descricao": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "cargaHoraria": {
+          "type": "number"
+        },
+        "driveFolderUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "ativo": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["titulo", "descricao", "cargaHoraria", "driveFolderUrl", "ativo", "createdAt", "updatedAt"]
+    },
+    "SchoolClass": {
+      "title": "SchoolClass",
+      "description": "Class cohort linked to a course with schedule and Google Meet room.",
+      "type": "object",
+      "properties": {
+        "courseId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nomeTurma": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "horario": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "diasSemana": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "meetUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "proximaAulaTitulo": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "proximaAulaInicio": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["em_andamento", "planejada", "concluida"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["courseId", "nomeTurma", "horario", "diasSemana", "meetUrl", "status", "createdAt", "updatedAt"]
+    },
+    "Enrollment": {
+      "title": "Enrollment",
+      "description": "Student enrollment linking a student to a class and billing terms.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "studentName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "classId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ativo", "inativo", "trancado"]
+        },
+        "valorMensalidade": {
+          "type": "number"
+        },
+        "diaVencimento": {
+          "type": "number"
+        },
+        "progressoPercentual": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["studentId", "studentEmail", "studentName", "classId", "courseId", "status", "valorMensalidade", "diaVencimento", "progressoPercentual", "createdAt", "updatedAt"]
+    },
+    "Material": {
+      "title": "Material",
+      "description": "Google Drive learning resource organized by course and module.",
+      "type": "object",
+      "properties": {
+        "courseId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "classId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "modulo": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "titulo": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "tipo": {
+          "type": "string",
+          "enum": ["pdf", "apostila", "exercicio", "planilha", "pasta"]
+        },
+        "driveUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "visivel": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["courseId", "modulo", "titulo", "tipo", "driveUrl", "visivel", "createdAt", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Monthly tuition invoice and payment status record.",
+      "type": "object",
+      "properties": {
+        "enrollmentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "studentName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "referenciaMes": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "vencimentoData": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "valor": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pago", "pendente", "atrasado"]
+        },
+        "pagoEm": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["enrollmentId", "studentId", "studentEmail", "studentName", "referenciaMes", "vencimentoData", "valor", "status", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Class attendance register per student and date.",
+      "type": "object",
+      "properties": {
+        "classId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "studentName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "dataAula": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "presente": {
+          "type": "boolean"
+        },
+        "conteudoAula": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["classId", "studentId", "studentEmail", "studentName", "dataAula", "presente", "createdAt", "updatedAt"]
+    },
+    "WhatsAppTemplate": {
+      "title": "WhatsAppTemplate",
+      "description": "Reusable WhatsApp Web message template with dynamic placeholders.",
+      "type": "object",
+      "properties": {
+        "titulo": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "categoria": {
+          "type": "string",
+          "enum": ["aula_ao_vivo", "material_drive", "mensalidade", "boas_vindas"]
+        },
+        "mensagem": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["titulo", "categoria", "mensagem", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user accounts and roles."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Student roster managed by administrators."
+    },
+    "/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "Courses catalog and Google Drive root folders."
+    },
+    "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/SchoolClass" },
+      "description": "Active cohorts and Google Meet schedules."
+    },
+    "/enrollments/{enrollmentId}": {
+      "schema": { "$ref": "#/entities/Enrollment" },
+      "description": "Enrollments connecting students to classes."
+    },
+    "/materials/{materialId}": {
+      "schema": { "$ref": "#/entities/Material" },
+      "description": "Google Drive files and folders linked to courses."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Monthly tuition payment tracking."
+    },
+    "/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Student attendance records per class session."
+    },
+    "/whatsappTemplates/{templateId}": {
+      "schema": { "$ref": "#/entities/WhatsAppTemplate" },
+      "description": "WhatsApp Web communication templates."
+    }
+  }
+}

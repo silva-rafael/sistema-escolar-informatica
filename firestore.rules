@@ -1,0 +1,403 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true && request.auth.token.email is string;
+    }
+
+    function authEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && authEmail() == 'rafaelribeirodasilva7@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidEmailStr(val) {
+      return val is string && val.size() >= 3 && val.size() <= 160 && val.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isOptionalStr(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'nome', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'nome', 'email', 'role', 'whatsapp', 'avatarUrl', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.nome is string && data.nome.size() >= 2 && data.nome.size() <= 120
+        && isValidEmailStr(data.email)
+        && data.role in ['admin', 'student']
+        && isOptionalStr(data, 'whatsapp', 30)
+        && isOptionalStr(data, 'avatarUrl', 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll(['nome', 'email', 'whatsapp', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['nome', 'email', 'whatsapp', 'status', 'observacoes', 'createdAt', 'updatedAt'])
+        && data.nome is string && data.nome.size() >= 2 && data.nome.size() <= 120
+        && isValidEmailStr(data.email)
+        && data.whatsapp is string && data.whatsapp.size() >= 8 && data.whatsapp.size() <= 30
+        && data.status in ['ativo', 'inativo', 'trancado']
+        && isOptionalStr(data, 'observacoes', 1000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCourse(data) {
+      return data.keys().hasAll(['titulo', 'descricao', 'cargaHoraria', 'driveFolderUrl', 'ativo', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['titulo', 'descricao', 'cargaHoraria', 'driveFolderUrl', 'ativo', 'createdAt', 'updatedAt'])
+        && data.titulo is string && data.titulo.size() >= 2 && data.titulo.size() <= 120
+        && data.descricao is string && data.descricao.size() <= 600
+        && data.cargaHoraria is number && data.cargaHoraria >= 1 && data.cargaHoraria <= 2000
+        && data.driveFolderUrl is string && data.driveFolderUrl.size() <= 500
+        && data.ativo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSchoolClass(data) {
+      return data.keys().hasAll(['courseId', 'nomeTurma', 'horario', 'diasSemana', 'meetUrl', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['courseId', 'nomeTurma', 'horario', 'diasSemana', 'meetUrl', 'proximaAulaTitulo', 'proximaAulaInicio', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.courseId)
+        && data.nomeTurma is string && data.nomeTurma.size() >= 2 && data.nomeTurma.size() <= 120
+        && data.horario is string && data.horario.size() >= 2 && data.horario.size() <= 60
+        && data.diasSemana is string && data.diasSemana.size() >= 2 && data.diasSemana.size() <= 80
+        && data.meetUrl is string && data.meetUrl.size() <= 500
+        && isOptionalStr(data, 'proximaAulaTitulo', 140)
+        && isOptionalStr(data, 'proximaAulaInicio', 40)
+        && data.status in ['em_andamento', 'planejada', 'concluida']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEnrollment(data) {
+      return data.keys().hasAll(['studentId', 'studentEmail', 'studentName', 'classId', 'courseId', 'status', 'valorMensalidade', 'diaVencimento', 'progressoPercentual', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['studentId', 'studentEmail', 'studentName', 'classId', 'courseId', 'status', 'valorMensalidade', 'diaVencimento', 'progressoPercentual', 'createdAt', 'updatedAt'])
+        && isValidId(data.studentId)
+        && isValidEmailStr(data.studentEmail)
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120
+        && isValidId(data.classId)
+        && isValidId(data.courseId)
+        && data.status in ['ativo', 'inativo', 'trancado']
+        && data.valorMensalidade is number && data.valorMensalidade >= 0 && data.valorMensalidade <= 100000
+        && data.diaVencimento is number && data.diaVencimento >= 1 && data.diaVencimento <= 31
+        && data.progressoPercentual is number && data.progressoPercentual >= 0 && data.progressoPercentual <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMaterial(data) {
+      return data.keys().hasAll(['courseId', 'modulo', 'titulo', 'tipo', 'driveUrl', 'visivel', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['courseId', 'classId', 'modulo', 'titulo', 'tipo', 'driveUrl', 'visivel', 'createdAt', 'updatedAt'])
+        && isValidId(data.courseId)
+        && isOptionalStr(data, 'classId', 128)
+        && data.modulo is string && data.modulo.size() >= 1 && data.modulo.size() <= 120
+        && data.titulo is string && data.titulo.size() >= 2 && data.titulo.size() <= 160
+        && data.tipo in ['pdf', 'apostila', 'exercicio', 'planilha', 'pasta']
+        && data.driveUrl is string && data.driveUrl.size() >= 8 && data.driveUrl.size() <= 500
+        && data.visivel is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll(['enrollmentId', 'studentId', 'studentEmail', 'studentName', 'referenciaMes', 'vencimentoData', 'valor', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['enrollmentId', 'studentId', 'studentEmail', 'studentName', 'referenciaMes', 'vencimentoData', 'valor', 'status', 'pagoEm', 'createdAt', 'updatedAt'])
+        && isValidId(data.enrollmentId)
+        && isValidId(data.studentId)
+        && isValidEmailStr(data.studentEmail)
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120
+        && data.referenciaMes is string && data.referenciaMes.size() >= 4 && data.referenciaMes.size() <= 20
+        && data.vencimentoData is string && data.vencimentoData.size() >= 4 && data.vencimentoData.size() <= 20
+        && data.valor is number && data.valor >= 0 && data.valor <= 100000
+        && data.status in ['pago', 'pendente', 'atrasado']
+        && isOptionalStr(data, 'pagoEm', 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttendance(data) {
+      return data.keys().hasAll(['classId', 'studentId', 'studentEmail', 'studentName', 'dataAula', 'presente', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['classId', 'studentId', 'studentEmail', 'studentName', 'dataAula', 'presente', 'conteudoAula', 'createdAt', 'updatedAt'])
+        && isValidId(data.classId)
+        && isValidId(data.studentId)
+        && isValidEmailStr(data.studentEmail)
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120
+        && data.dataAula is string && data.dataAula.size() >= 4 && data.dataAula.size() <= 20
+        && data.presente is bool
+        && isOptionalStr(data, 'conteudoAula', 240)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWhatsAppTemplate(data) {
+      return data.keys().hasAll(['titulo', 'categoria', 'mensagem', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['titulo', 'categoria', 'mensagem', 'createdAt', 'updatedAt'])
+        && data.titulo is string && data.titulo.size() >= 2 && data.titulo.size() <= 120
+        && data.categoria in ['aula_ao_vivo', 'material_drive', 'mensalidade', 'boas_vindas']
+        && data.mensagem is string && data.mensagem.size() >= 5 && data.mensagem.size() <= 1500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- COLLECTIONS (Evaluation Order: Auth -> Static Validation -> Relational DB Checks) ---
+
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().email.lower() == authEmail() && incoming().role == 'student') ||
+          isAdmin()
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().email == existing().email &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['nome', 'whatsapp', 'avatarUrl', 'updatedAt'])
+          ) ||
+          isAdmin()
+        );
+      allow delete: if isVerifiedUser() && isValidId(userId) && isAdmin();
+    }
+
+    match /students/{studentId} {
+      allow get: if isVerifiedUser() && isValidId(studentId) && (resource.data.email == authEmail() || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.email == authEmail() || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(studentId)
+        && isValidStudent(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedUser()
+        && isValidId(studentId)
+        && isValidStudent(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['nome', 'email', 'whatsapp', 'status', 'observacoes', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(studentId) && isAdmin();
+    }
+
+    match /courses/{courseId} {
+      allow get: if isVerifiedUser() && isValidId(courseId) && (resource.data.ativo == true || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ativo == true || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(courseId)
+        && isValidCourse(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedUser()
+        && isValidId(courseId)
+        && isValidCourse(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['titulo', 'descricao', 'cargaHoraria', 'driveFolderUrl', 'ativo', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(courseId) && isAdmin();
+    }
+
+    match /classes/{classId} {
+      allow get: if isVerifiedUser() && isValidId(classId) && (resource.data.status in ['em_andamento', 'planejada', 'concluida'] || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.status in ['em_andamento', 'planejada', 'concluida'] || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(classId)
+        && isValidSchoolClass(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          exists(/databases/$(database)/documents/courses/$(incoming().courseId)) ||
+          existsAfter(/databases/$(database)/documents/courses/$(incoming().courseId))
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(classId)
+        && isValidSchoolClass(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['courseId', 'nomeTurma', 'horario', 'diasSemana', 'meetUrl', 'proximaAulaTitulo', 'proximaAulaInicio', 'status', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(classId) && isAdmin();
+    }
+
+    match /enrollments/{enrollmentId} {
+      allow get: if isVerifiedUser() && isValidId(enrollmentId) && (resource.data.studentEmail == authEmail() || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.studentEmail == authEmail() || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(enrollmentId)
+        && isValidEnrollment(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          exists(/databases/$(database)/documents/students/$(incoming().studentId)) ||
+          existsAfter(/databases/$(database)/documents/students/$(incoming().studentId))
+        )
+        && (
+          exists(/databases/$(database)/documents/classes/$(incoming().classId)) ||
+          existsAfter(/databases/$(database)/documents/classes/$(incoming().classId))
+        )
+        && (
+          exists(/databases/$(database)/documents/courses/$(incoming().courseId)) ||
+          existsAfter(/databases/$(database)/documents/courses/$(incoming().courseId))
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(enrollmentId)
+        && isValidEnrollment(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['studentId', 'studentEmail', 'studentName', 'classId', 'courseId', 'status', 'valorMensalidade', 'diaVencimento', 'progressoPercentual', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(enrollmentId) && isAdmin();
+    }
+
+    match /materials/{materialId} {
+      allow get: if isVerifiedUser() && isValidId(materialId) && (resource.data.visivel == true || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.visivel == true || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(materialId)
+        && isValidMaterial(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          exists(/databases/$(database)/documents/courses/$(incoming().courseId)) ||
+          existsAfter(/databases/$(database)/documents/courses/$(incoming().courseId))
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(materialId)
+        && isValidMaterial(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['courseId', 'classId', 'modulo', 'titulo', 'tipo', 'driveUrl', 'visivel', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(materialId) && isAdmin();
+    }
+
+    match /payments/{paymentId} {
+      allow get: if isVerifiedUser() && isValidId(paymentId) && (resource.data.studentEmail == authEmail() || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.studentEmail == authEmail() || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(paymentId)
+        && isValidPayment(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          exists(/databases/$(database)/documents/enrollments/$(incoming().enrollmentId)) ||
+          existsAfter(/databases/$(database)/documents/enrollments/$(incoming().enrollmentId))
+        )
+        && (
+          exists(/databases/$(database)/documents/students/$(incoming().studentId)) ||
+          existsAfter(/databases/$(database)/documents/students/$(incoming().studentId))
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(paymentId)
+        && isValidPayment(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['enrollmentId', 'studentId', 'studentEmail', 'studentName', 'referenciaMes', 'vencimentoData', 'valor', 'status', 'pagoEm', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(paymentId) && isAdmin();
+    }
+
+    match /attendance/{attendanceId} {
+      allow get: if isVerifiedUser() && isValidId(attendanceId) && (resource.data.studentEmail == authEmail() || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.studentEmail == authEmail() || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(attendanceId)
+        && isValidAttendance(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && (
+          exists(/databases/$(database)/documents/classes/$(incoming().classId)) ||
+          existsAfter(/databases/$(database)/documents/classes/$(incoming().classId))
+        )
+        && (
+          exists(/databases/$(database)/documents/students/$(incoming().studentId)) ||
+          existsAfter(/databases/$(database)/documents/students/$(incoming().studentId))
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(attendanceId)
+        && isValidAttendance(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['classId', 'studentId', 'studentEmail', 'studentName', 'dataAula', 'presente', 'conteudoAula', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(attendanceId) && isAdmin();
+    }
+
+    match /whatsappTemplates/{templateId} {
+      allow get: if isVerifiedUser() && isValidId(templateId) && isAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(templateId)
+        && isValidWhatsAppTemplate(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedUser()
+        && isValidId(templateId)
+        && isValidWhatsAppTemplate(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['titulo', 'categoria', 'mensagem', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(templateId) && isAdmin();
+    }
+  }
+}
