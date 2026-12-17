@@ -1,5 +1,6 @@
 import 'dotenv/config';
-import express, { Request, Response } from 'express';
+import express from 'express';
+import type { Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
@@ -7,13 +8,20 @@ import { GoogleGenAI } from '@google/genai';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
-// Shared Gemini SDK client (server-side only; never expose GEMINI_API_KEY to browser)
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-});
+let cachedAi: GoogleGenAI | null = null;
+function getAiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return null;
+  if (!cachedAi) {
+    cachedAi = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+  }
+  return cachedAi;
+}
 
 interface ChatHistoryItem {
   sender: 'user' | 'assistant';
@@ -77,7 +85,8 @@ async function createServer() {
 
   app.post('/api/ai/chat', async (req: Request, res: Response) => {
     try {
-      if (!process.env.GEMINI_API_KEY) {
+      const ai = getAiClient();
+      if (!ai) {
         return res.status(503).json({
           error:
             'Chave GEMINI_API_KEY não configurada no servidor. Configure-a no painel Settings > Secrets.',
