@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
   BookOpen,
   CalendarClock,
@@ -35,6 +36,7 @@ export function AdminDashboard({
 }: AdminDashboardProps) {
   const [seeding, setSeeding] = useState(false);
   const [seedFeedback, setSeedFeedback] = useState<string | null>(null);
+  const [seedError, setSeedError] = useState<string | null>(null);
 
   const activeStudents = schoolData.students.filter((s) => s.status === 'ativo').length;
   const activeClasses = schoolData.classes.filter((c) => c.status === 'em_andamento');
@@ -52,11 +54,12 @@ export function AdminDashboard({
   const handleSeed = async () => {
     setSeeding(true);
     setSeedFeedback(null);
+    setSeedError(null);
     try {
       await seedInitialSchoolData();
       setSeedFeedback('Dados iniciais carregados com sucesso.');
     } catch (error: unknown) {
-      setSeedFeedback(
+      setSeedError(
         error instanceof Error ? error.message : 'Não foi possível popular os dados.'
       );
     } finally {
@@ -120,6 +123,16 @@ export function AdminDashboard({
         <div className="p-4 bg-[#E6ECF5] border border-[#CBD5E1] rounded-lg text-xs text-[#0A1D37] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-[#9B7E32] shrink-0" />
           <span>{seedFeedback}</span>
+        </div>
+      ) : null}
+
+      {seedError ? (
+        <div
+          role="alert"
+          className="p-4 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800 flex items-start gap-2.5"
+        >
+          <AlertTriangle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
+          <span className="break-all">{seedError}</span>
         </div>
       ) : null}
 

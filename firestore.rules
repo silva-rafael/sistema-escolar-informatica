@@ -230,7 +230,7 @@ service cloud.firestore {
     }
 
     match /students/{studentId} {
-      allow get: if isVerifiedUser() && isValidId(studentId) && (resource.data.email == authEmail() || isAdmin());
+      allow get: if isVerifiedUser() && isValidId(studentId) && (isAdmin() || (resource != null && resource.data.email == authEmail()));
       allow list: if isVerifiedUser() && (resource.data.email == authEmail() || isAdmin());
       allow create: if isVerifiedUser()
         && isValidId(studentId)
@@ -249,7 +249,7 @@ service cloud.firestore {
     }
 
     match /courses/{courseId} {
-      allow get: if isVerifiedUser() && isValidId(courseId) && (resource.data.ativo == true || isAdmin());
+      allow get: if isVerifiedUser() && isValidId(courseId) && (isAdmin() || (resource != null && resource.data.ativo == true));
       allow list: if isVerifiedUser() && (resource.data.ativo == true || isAdmin());
       allow create: if isVerifiedUser()
         && isValidId(courseId)
@@ -268,7 +268,7 @@ service cloud.firestore {
     }
 
     match /classes/{classId} {
-      allow get: if isVerifiedUser() && isValidId(classId) && (resource.data.status in ['em_andamento', 'planejada', 'concluida'] || isAdmin());
+      allow get: if isVerifiedUser() && isValidId(classId) && (isAdmin() || (resource != null && resource.data.status in ['em_andamento', 'planejada', 'concluida']));
       allow list: if isVerifiedUser() && (resource.data.status in ['em_andamento', 'planejada', 'concluida'] || isAdmin());
       allow create: if isVerifiedUser()
         && isValidId(classId)
@@ -291,7 +291,7 @@ service cloud.firestore {
     }
 
     match /enrollments/{enrollmentId} {
-      allow get: if isVerifiedUser() && isValidId(enrollmentId) && (resource.data.studentEmail == authEmail() || isAdmin());
+      allow get: if isVerifiedUser() && isValidId(enrollmentId) && (isAdmin() || (resource != null && resource.data.studentEmail == authEmail()));
       allow list: if isVerifiedUser() && (resource.data.studentEmail == authEmail() || isAdmin());
       allow create: if isVerifiedUser()
         && isValidId(enrollmentId)
@@ -322,7 +322,7 @@ service cloud.firestore {
     }
 
     match /materials/{materialId} {
-      allow get: if isVerifiedUser() && isValidId(materialId) && (resource.data.visivel == true || isAdmin());
+      allow get: if isVerifiedUser() && isValidId(materialId) && (isAdmin() || (resource != null && resource.data.visivel == true));
       allow list: if isVerifiedUser() && (resource.data.visivel == true || isAdmin());
       allow create: if isVerifiedUser()
         && isValidId(materialId)
@@ -345,7 +345,7 @@ service cloud.firestore {
     }
 
     match /payments/{paymentId} {
-      allow get: if isVerifiedUser() && isValidId(paymentId) && (resource.data.studentEmail == authEmail() || isAdmin());
+      allow get: if isVerifiedUser() && isValidId(paymentId) && (isAdmin() || (resource != null && resource.data.studentEmail == authEmail()));
       allow list: if isVerifiedUser() && (resource.data.studentEmail == authEmail() || isAdmin());
       allow create: if isVerifiedUser()
         && isValidId(paymentId)
@@ -372,7 +372,7 @@ service cloud.firestore {
     }
 
     match /attendance/{attendanceId} {
-      allow get: if isVerifiedUser() && isValidId(attendanceId) && (resource.data.studentEmail == authEmail() || isAdmin());
+      allow get: if isVerifiedUser() && isValidId(attendanceId) && (isAdmin() || (resource != null && resource.data.studentEmail == authEmail()));
       allow list: if isVerifiedUser() && (resource.data.studentEmail == authEmail() || isAdmin());
       allow create: if isVerifiedUser()
         && isValidId(attendanceId)

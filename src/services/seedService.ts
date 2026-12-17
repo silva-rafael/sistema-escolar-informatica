@@ -1,15 +1,39 @@
-import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 
+async function createIfMissing(
+  collectionName: string,
+  docId: string,
+  data: Record<string, unknown>
+): Promise<void> {
+  const ref = doc(db, collectionName, docId);
+  try {
+    const existing = await getDoc(ref);
+    if (existing.exists()) {
+      return;
+    }
+  } catch {
+    // If document doesn't exist yet and rules check resource.data on get, proceed to create
+  }
+
+  try {
+    const now = serverTimestamp();
+    await setDoc(ref, {
+      ...data,
+      createdAt: now,
+      updatedAt: now,
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `${collectionName}/${docId}`);
+  }
+}
+
 /**
- * Popula dados iniciais realistas de demonstração em lote atômico (idempotente).
+ * Popula dados iniciais realistas de demonstração em etapas sequenciais por dependência.
  * Executado apenas por ação explícita do administrador.
  */
 export async function seedInitialSchoolData(): Promise<void> {
-  const batch = writeBatch(db);
-  const now = serverTimestamp();
-
-  // 1. Cursos
+  // Etapa 1: Entidades raiz (Cursos, Alunos e Templates WhatsApp)
   const courses = [
     {
       id: 'course_info_basica',
@@ -40,19 +64,73 @@ export async function seedInitialSchoolData(): Promise<void> {
     },
   ];
 
-  for (const c of courses) {
-    batch.set(doc(db, 'courses', c.id), {
-      titulo: c.titulo,
-      descricao: c.descricao,
-      cargaHoraria: c.cargaHoraria,
-      driveFolderUrl: c.driveFolderUrl,
-      ativo: c.ativo,
-      createdAt: now,
-      updatedAt: now,
-    });
-  }
+  const students = [
+    {
+      id: 'stu_mariana',
+      nome: 'Mariana Costa Almeida',
+      email: 'mariana.almeida@gmail.com',
+      whatsapp: '11987654321',
+      status: 'ativo',
+      observacoes: 'Aluna dedicada; foco em recolocação administrativa.',
+    },
+    {
+      id: 'stu_lucas',
+      nome: 'Lucas Henrique Ferreira',
+      email: 'lucas.ferreira@gmail.com',
+      whatsapp: '11991234567',
+      status: 'ativo',
+      observacoes: 'Interesse em automação de planilhas financeiras.',
+    },
+    {
+      id: 'stu_beatriz',
+      nome: 'Beatriz Oliveira Santos',
+      email: 'beatriz.santos@gmail.com',
+      whatsapp: '21982345678',
+      status: 'ativo',
+      observacoes: 'Primeira experiência com lógica de programação.',
+    },
+  ];
 
-  // 2. Turmas com Google Meet
+  const templates = [
+    {
+      id: 'tpl_aula_ao_vivo',
+      titulo: 'Lembrete de Aula Ao Vivo (Meet)',
+      categoria: 'aula_ao_vivo',
+      mensagem:
+        'Olá, {nome}! Tudo bem? Passando para lembrar que nossa aula ao vivo de {curso} ({turma}) começa em breve. Acesse a sala pelo Google Meet: {link_meet}',
+    },
+    {
+      id: 'tpl_novo_material',
+      titulo: 'Aviso de Novo Material no Drive',
+      categoria: 'material_drive',
+      mensagem:
+        'Olá, {nome}! Acabamos de publicar um novo material de {curso} na biblioteca do Portal do Aluno (Google Drive). Bons estudos!',
+    },
+    {
+      id: 'tpl_mensalidade',
+      titulo: 'Lembrete Amigável de Mensalidade',
+      categoria: 'mensalidade',
+      mensagem:
+        'Olá, {nome}! Lembrete cordial sobre a mensalidade do curso {curso} no valor de {valor}, com vencimento em {vencimento}. Qualquer dúvida estamos à disposição!',
+    },
+    {
+      id: 'tpl_boas_vindas',
+      titulo: 'Boas-Vindas à Asher Teck',
+      categoria: 'boas_vindas',
+      mensagem:
+        'Seja muito bem-vindo(a), {nome}! Sua matrícula em {curso} ({turma}) na Asher Teck está confirmada. Acesse o Portal do Aluno com seu e-mail Google para conferir materiais e o link da aula: {link_meet}',
+    },
+  ];
+
+  await Promise.all([
+    ...courses.map(({ id, ...data }) => createIfMissing('courses', id, data)),
+    ...students.map(({ id, ...data }) => createIfMissing('students', id, data)),
+    ...templates.map(({ id, ...data }) =>
+      createIfMissing('whatsappTemplates', id, data)
+    ),
+  ]);
+
+  // Etapa 2: Turmas e Materiais (dependem de courses)
   const nextSession = new Date(Date.now() + 45 * 60 * 1000).toISOString();
   const tomorrowSession = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
@@ -92,62 +170,48 @@ export async function seedInitialSchoolData(): Promise<void> {
     },
   ];
 
-  for (const cls of classes) {
-    batch.set(doc(db, 'classes', cls.id), {
-      courseId: cls.courseId,
-      nomeTurma: cls.nomeTurma,
-      horario: cls.horario,
-      diasSemana: cls.diasSemana,
-      meetUrl: cls.meetUrl,
-      proximaAulaTitulo: cls.proximaAulaTitulo,
-      proximaAulaInicio: cls.proximaAulaInicio,
-      status: cls.status,
-      createdAt: now,
-      updatedAt: now,
-    });
-  }
-
-  // 3. Alunos
-  const students = [
+  const materials = [
     {
-      id: 'stu_mariana',
-      nome: 'Mariana Costa Almeida',
-      email: 'mariana.almeida@gmail.com',
-      whatsapp: '11987654321',
-      status: 'ativo',
-      observacoes: 'Aluna dedicada; foco em recolocação administrativa.',
+      id: 'mat_word_guia',
+      courseId: 'course_info_basica',
+      classId: 'class_info_noturno',
+      modulo: 'Módulo 02 · Processadores de Texto',
+      titulo: 'Apostila Completa: Formatação ABNT e Sumário Automático',
+      tipo: 'apostila',
+      driveUrl:
+        'https://drive.google.com/file/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/view',
+      visivel: true,
     },
     {
-      id: 'stu_lucas',
-      nome: 'Lucas Henrique Ferreira',
-      email: 'lucas.ferreira@gmail.com',
-      whatsapp: '11991234567',
-      status: 'ativo',
-      observacoes: 'Interesse em automação de planilhas financeiras.',
+      id: 'mat_excel_planilha',
+      courseId: 'course_excel_pro',
+      classId: 'class_excel_sabado',
+      modulo: 'Módulo 03 · Análise de Dados',
+      titulo: 'Planilha Prática: Controle de Fluxo de Caixa com PROCX',
+      tipo: 'planilha',
+      driveUrl:
+        'https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit',
+      visivel: true,
     },
     {
-      id: 'stu_beatriz',
-      nome: 'Beatriz Oliveira Santos',
-      email: 'beatriz.santos@gmail.com',
-      whatsapp: '21982345678',
-      status: 'ativo',
-      observacoes: 'Primeira experiência com lógica de programação.',
+      id: 'mat_python_exercicios',
+      courseId: 'course_dev_python',
+      classId: 'class_python_terca',
+      modulo: 'Módulo 01 · Fundamentos',
+      titulo: 'Caderno de Exercícios: Estruturas Condicionais e Loops',
+      tipo: 'exercicio',
+      driveUrl:
+        'https://drive.google.com/file/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/view',
+      visivel: true,
     },
   ];
 
-  for (const s of students) {
-    batch.set(doc(db, 'students', s.id), {
-      nome: s.nome,
-      email: s.email,
-      whatsapp: s.whatsapp,
-      status: s.status,
-      observacoes: s.observacoes,
-      createdAt: now,
-      updatedAt: now,
-    });
-  }
+  await Promise.all([
+    ...classes.map(({ id, ...data }) => createIfMissing('classes', id, data)),
+    ...materials.map(({ id, ...data }) => createIfMissing('materials', id, data)),
+  ]);
 
-  // 4. Matrículas
+  // Etapa 3: Matrículas (dependem de students, classes e courses)
   const enrollments = [
     {
       id: 'enr_mariana_info',
@@ -187,57 +251,11 @@ export async function seedInitialSchoolData(): Promise<void> {
     },
   ];
 
-  for (const enr of enrollments) {
-    batch.set(doc(db, 'enrollments', enr.id), {
-      ...enr,
-      createdAt: now,
-      updatedAt: now,
-    });
-  }
+  await Promise.all(
+    enrollments.map(({ id, ...data }) => createIfMissing('enrollments', id, data))
+  );
 
-  // 5. Materiais no Google Drive
-  const materials = [
-    {
-      id: 'mat_word_guia',
-      courseId: 'course_info_basica',
-      classId: 'class_info_noturno',
-      modulo: 'Módulo 02 · Processadores de Texto',
-      titulo: 'Apostila Completa: Formatação ABNT e Sumário Automático',
-      tipo: 'apostila',
-      driveUrl: 'https://drive.google.com/file/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/view',
-      visivel: true,
-    },
-    {
-      id: 'mat_excel_planilha',
-      courseId: 'course_excel_pro',
-      classId: 'class_excel_sabado',
-      modulo: 'Módulo 03 · Análise de Dados',
-      titulo: 'Planilha Prática: Controle de Fluxo de Caixa com PROCX',
-      tipo: 'planilha',
-      driveUrl: 'https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit',
-      visivel: true,
-    },
-    {
-      id: 'mat_python_exercicios',
-      courseId: 'course_dev_python',
-      classId: 'class_python_terca',
-      modulo: 'Módulo 01 · Fundamentos',
-      titulo: 'Caderno de Exercícios: Estruturas Condicionais e Loops',
-      tipo: 'exercicio',
-      driveUrl: 'https://drive.google.com/file/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/view',
-      visivel: true,
-    },
-  ];
-
-  for (const mat of materials) {
-    batch.set(doc(db, 'materials', mat.id), {
-      ...mat,
-      createdAt: now,
-      updatedAt: now,
-    });
-  }
-
-  // 6. Mensalidades
+  // Etapa 4: Mensalidades (dependem de enrollments e students)
   const payments = [
     {
       id: 'pay_mariana_atual',
@@ -277,57 +295,7 @@ export async function seedInitialSchoolData(): Promise<void> {
     },
   ];
 
-  for (const pay of payments) {
-    batch.set(doc(db, 'payments', pay.id), {
-      ...pay,
-      createdAt: now,
-      updatedAt: now,
-    });
-  }
-
-  // 7. Templates de WhatsApp Web
-  const templates = [
-    {
-      id: 'tpl_aula_ao_vivo',
-      titulo: 'Lembrete de Aula Ao Vivo (Meet)',
-      categoria: 'aula_ao_vivo',
-      mensagem:
-        'Olá, {nome}! Tudo bem? Passando para lembrar que nossa aula ao vivo de {curso} ({turma}) começa em breve. Acesse a sala pelo Google Meet: {link_meet}',
-    },
-    {
-      id: 'tpl_novo_material',
-      titulo: 'Aviso de Novo Material no Drive',
-      categoria: 'material_drive',
-      mensagem:
-        'Olá, {nome}! Acabamos de publicar um novo material de {curso} na biblioteca do Portal do Aluno (Google Drive). Bons estudos!',
-    },
-    {
-      id: 'tpl_mensalidade',
-      titulo: 'Lembrete Amigável de Mensalidade',
-      categoria: 'mensalidade',
-      mensagem:
-        'Olá, {nome}! Lembrete cordial sobre a mensalidade do curso {curso} no valor de {valor}, com vencimento em {vencimento}. Qualquer dúvida estamos à disposição!',
-    },
-    {
-      id: 'tpl_boas_vindas',
-      titulo: 'Boas-Vindas à Asher Teck',
-      categoria: 'boas_vindas',
-      mensagem:
-        'Seja muito bem-vindo(a), {nome}! Sua matrícula em {curso} ({turma}) na Asher Teck está confirmada. Acesse o Portal do Aluno com seu e-mail Google para conferir materiais e o link da aula: {link_meet}',
-    },
-  ];
-
-  for (const tpl of templates) {
-    batch.set(doc(db, 'whatsappTemplates', tpl.id), {
-      ...tpl,
-      createdAt: now,
-      updatedAt: now,
-    });
-  }
-
-  try {
-    await batch.commit();
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, 'batch_seed_initial_data');
-  }
+  await Promise.all(
+    payments.map(({ id, ...data }) => createIfMissing('payments', id, data))
+  );
 }
